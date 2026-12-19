@@ -29,10 +29,79 @@ async function checkHealth() {
   }
 }
 
-async function loadSample() {
-  const response = await fetch("/api/sample");
-  const data = await response.json();
-  $("#logs").value = data.logs;
+const logs = $("#logs");
+let sampleRequest = 0;
+
+function showRaw(raw) {
+  logs.hidden = !raw;
+  $("#preview-pane").hidden = raw;
+  $("#preview").setAttribute("aria-pressed", String(!raw));
+  $("#edit").setAttribute("aria-pressed", String(raw));
+  if (raw) logs.focus();
+}
+
+function updatePreview() {
+  const lines = logs.value.split(/\r?\n/).filter(line => line.trim());
+  $("#count").textContent = lines.length + (lines.length === 1 ? " line" : " lines");
+  const rows = $("#rows");
+  rows.replaceChildren();
+  // Keep the preview small without truncating the submitted text.
+  for (const line of lines.slice(0, 200)) {
+    const row = rows.insertRow();
+    let item;
+    try { item = JSON.parse(line); } catch { /* Plain SSH line */ }
+    if (!item?.event_type) {
+      const cell = row.insertCell();
+      cell.colSpan = 4;
+      cell.textContent = line;
+      continue;
+    }
+    const time = String(item.timestamp || "—");
+    const clock = time.match(/^\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)Z$/);
+    const stamp = row.insertCell();
+    stamp.textContent = clock ? clock[1] + "Z" : time;
+    stamp.title = time;
+    const event = row.insertCell();
+    event.textContent = String(item.event_type).replaceAll("_", " ");
+    event.title = String(item.message || "");
+    event.className = "event";
+    row.insertCell().textContent = item.user || item.hostname || "—";
+    row.insertCell().textContent = item.source_ip || "—";
+  }
+  if (lines.length > 200) $("#count").textContent += " · First 200 shown in table";
+  if (!lines.length) {
+    const cell = rows.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.textContent = "Load a scenario or paste events in Raw logs.";
+  }
+}
+
+function invalidate() {
+  sampleRequest++;
+  $("#results").hidden = true;
+  $("#error").hidden = true;
+}
+
+async function loadSample(php = false) {
+  invalidate();
+  const request = sampleRequest;
+  try {
+    const response = await fetch(php ? "/api/sample/php2shell" : "/api/sample");
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (request !== sampleRequest) return;
+    logs.value = data.logs;
+    $("#question").value = php
+      ? "Is this PHP runtime affected by PHP2Shell, and which patch should be applied?"
+      : $("#question").defaultValue;
+    updatePreview();
+    showRaw(false);
+    $("#count").textContent += php ? " · PHP inventory" : " · Account takeover sample";
+  } catch {
+    if (request !== sampleRequest) return;
+    $("#error").textContent = "Could not load the sample. Please try again.";
+    $("#error").hidden = false;
+  }
 }
 
 function renderResults(data) {
@@ -89,6 +158,7 @@ async function analyze() {
   const button = $("#analyze");
   const error = $("#error");
   error.hidden = true;
+  const request = ++sampleRequest;
   button.disabled = true;
   button.textContent = "Investigating…";
 
@@ -105,8 +175,9 @@ async function analyze() {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "Analysis failed");
-    renderResults(data);
+    if (request === sampleRequest) renderResults(data);
   } catch (problem) {
+    if (request !== sampleRequest) return;
     error.textContent = problem.message;
     error.hidden = false;
   } finally {
@@ -115,15 +186,21 @@ async function analyze() {
   }
 }
 
-$("#load-sample").addEventListener("click", loadSample);
-$("#load-php2shell").addEventListener("click", async () => {
-  const response = await fetch("/api/sample/php2shell");
-  if (!response.ok) return;
-  const data = await response.json();
-  $("#logs").value = data.logs;
-  $("#question").value = "Is this PHP runtime affected by PHP2Shell, and which patch should be applied?";
+$("#load-sample").addEventListener("click", () => loadSample());
+$("#load-php2shell").addEventListener("click", () => loadSample(true));
+$("#preview").addEventListener("click", () => { updatePreview(); showRaw(false); });
+$("#edit").addEventListener("click", () => showRaw(true));
+$(".workspace").addEventListener("input", invalidate);
+logs.addEventListener("input", () => {
+  $("#count").textContent = logs.value.split(/\r?\n/).filter(line => line.trim()).length + " lines";
+});
+$("#clear").addEventListener("click", () => {
+  invalidate();
+  logs.value = "";
+  updatePreview();
+  showRaw(true);
 });
 $("#analyze").addEventListener("click", analyze);
 checkHealth();
+updatePreview();
 loadSample();
-

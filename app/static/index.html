@@ -5,64 +5,64 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="TraceGuard AI — an explainable SOC copilot by Zain Latif." />
     <title>TraceGuard AI</title>
-    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="stylesheet" href="/static/styles.css?v=2" />
   </head>
   <body>
-    <div class="ambient ambient-one"></div>
-    <div class="ambient ambient-two"></div>
-    <main class="shell">
-      <header class="topbar">
+    <header>
+      <div class="wrap bar">
         <div class="brand">
-          <div class="brand-mark">TG</div>
-          <div>
-            <div class="brand-name">TraceGuard <span>AI</span></div>
-            <div class="byline">Built by Zain Latif · UMBC Computer Science + Cybersecurity</div>
-          </div>
+          <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <rect width="34" height="34" rx="8" fill="#192738"/>
+            <path d="M5 18h6l4-10 5 18 3-10h6" stroke="#ff9567" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+          </svg>
+          TraceGuard AI
         </div>
-        <div id="health" class="status"><span></span> Checking system</div>
-      </header>
-
-      <section class="hero">
+        <div id="health" role="status"><span></span> Checking system</div>
+        <a href="https://github.com/zlatif1-source/traceguard-ai" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
         <div>
-          <p class="eyebrow">Explainable security intelligence</p>
-          <h1>See the evidence.<br /><span>Understand the decision.</span></h1>
-          <p class="hero-copy">
-            A SOC copilot that investigates security logs, maps behavior to MITRE ATT&amp;CK,
-            retrieves trusted guidance, and shows exactly how every risk point was earned.
-          </p>
+          <h1>Log investigation</h1>
+          <p>Review security events, trace the risk score and decide what to investigate next.</p>
         </div>
-        <div class="hero-stat">
-          <div class="stat-number">4</div>
-          <div class="stat-label">Layers of analysis</div>
-          <div class="stat-list">Detection · RAG · Risk scoring · Teaching</div>
+        <div class="samples">
+          <button id="load-sample">Load attack scenario</button>
+          <button id="load-php2shell">PHP2Shell patch scenario</button>
         </div>
-      </section>
+      </div>
 
-      <section class="workspace card">
-        <div class="section-heading">
-          <div>
-            <p class="step">01 · INVESTIGATE</p>
-            <h2>Paste security events</h2>
+      <section class="workspace">
+        <div class="card editor">
+          <div class="toolbar">
+            <h2>Security events</h2>
+            <div class="switch">
+              <button id="preview" aria-pressed="true">Table</button>
+              <button id="edit" aria-pressed="false">Raw logs</button>
+            </div>
           </div>
-          <div class="sample-buttons">
-            <button id="load-php2shell" class="ghost-button">PHP2Shell patch scenario</button>
-            <button id="load-sample" class="ghost-button">Load attack scenario</button>
+          <div id="preview-pane" tabindex="0" aria-label="Event preview">
+            <table>
+              <thead><tr><th>Time</th><th>Event</th><th>User / host</th><th>Source IP</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <textarea id="logs" aria-label="Raw security logs" hidden spellcheck="false"
+            placeholder="Paste synthetic JSON Lines or SSH logs here"></textarea>
+          <div class="editor-foot">
+            <span id="count" aria-live="polite"></span>
+            <button id="clear">Clear logs</button>
           </div>
         </div>
-
-        <label for="question">Analyst question</label>
-        <input
-          id="question"
-          value="What happened, how serious is it, and what should the analyst do next?"
-        />
-
-        <label for="logs">Logs (JSON Lines, PHP software inventory, or common SSH authentication logs)</label>
-        <textarea id="logs" spellcheck="false" placeholder='{"event_type":"failed_login", ...}'></textarea>
-
+        <div class="card settings">
+          <h2>Investigation settings</h2>
+          <label for="question">Analyst question</label>
+          <textarea id="question" rows="3">What happened, how serious is it, and what should the analyst do next?</textarea>
         <div class="controls">
           <fieldset>
             <legend>Explanation style</legend>
-            <label class="choice active">
+            <label class="choice">
               <input type="radio" name="explanation" value="teach_me" checked />
               <span>Teach Me</span>
             </label>
@@ -73,7 +73,7 @@
           </fieldset>
           <fieldset>
             <legend>Model</legend>
-            <label class="choice active">
+            <label class="choice">
               <input type="radio" name="mode" value="demo" checked />
               <span>Demo</span>
             </label>
@@ -82,15 +82,18 @@
               <span>Live AI</span>
             </label>
           </fieldset>
+          <p class="hint"><span>Demo uses built-in explanations. No API key required.</span><span>Live AI sends redacted data to OpenAI and requires a configured API key.</span></p>
           <button id="analyze" class="primary-button">Run investigation <span>→</span></button>
         </div>
         <p id="error" class="error" hidden></p>
+        </div>
       </section>
+      <p class="note">Use synthetic data only. Select Raw logs to paste JSON Lines or SSH logs.</p>
 
       <section id="results" hidden>
         <div class="section-heading results-heading">
           <div>
-            <p class="step">02 · EXPLAIN</p>
+            <a href="#load-sample">↑ Back to logs</a>
             <h2>Investigation results</h2>
           </div>
           <div id="latency" class="latency"></div>
@@ -98,7 +101,7 @@
 
         <div class="results-grid">
           <article class="card risk-card">
-            <p class="card-label">Transparent risk score</p>
+            <p class="card-label">Risk score</p>
             <div class="risk-layout">
               <div id="risk-ring" class="risk-ring">
                 <div><strong id="risk-score">0</strong><small>/100</small></div>
@@ -112,14 +115,14 @@
           </article>
 
           <article class="card summary-card">
-            <p class="card-label">TraceGuard assessment</p>
+            <p class="card-label">Assessment</p>
             <div id="answer" class="answer"></div>
           </article>
         </div>
 
         <div class="results-grid lower-grid">
           <article class="card">
-            <p class="card-label">Evidence → decision</p>
+            <p class="card-label">Findings</p>
             <div id="findings" class="findings"></div>
           </article>
           <article class="card">
@@ -134,17 +137,18 @@
         </article>
 
         <article class="card sources-card">
-          <p class="card-label">Retrieved evidence</p>
+          <p class="card-label">Reference material</p>
           <div id="sources" class="sources"></div>
           <div id="metadata" class="metadata"></div>
         </article>
       </section>
 
       <footer>
-        <span>TraceGuard AI</span> · Defensive security analysis with auditable evidence · Synthetic demo data only
+        Built by Zain Latif · UMBC Computer Science
       </footer>
     </main>
-    <script src="/static/app.js"></script>
+    <script src="/static/app.js?v=2"></script>
   </body>
 </html>
+
 
