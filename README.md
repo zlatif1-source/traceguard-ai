@@ -162,7 +162,7 @@ For the included account-takeover scenario:
 This score is a portfolio demonstration, not a universal security formula. A production version
 would calibrate weights using historical incident data and analyst feedback.
 
-## Resume-ready description
+## Description
 
 **TraceGuard AI — Python, FastAPI, OpenAI API, RAG, SQLite, Docker, GitHub Actions**
 
